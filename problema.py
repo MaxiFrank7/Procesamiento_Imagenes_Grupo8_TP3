@@ -22,7 +22,7 @@ FRAME_REP = 100                     # Frame representativo: se muestran y guarda
 COLOR_LINEA = (255, 0, 0)           # Azul (BGR)
 GROSOR_LINEA = 8
 
-# Defininimos función para mostrar imágenes (la de la cátedra) + guardado de la captura
+# Defininimos función para mostrar imágenes + guardado de la captura
 def imshow(img, new_fig=True, title=None, color_img=False, blocking=False, colorbar=False, ticks=False, archivo=None):
     if new_fig:
         plt.figure()
