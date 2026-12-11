@@ -1,0 +1,366 @@
+
+<!-- 1 ============================================================ -->
+<section class="slide portada" data-titulo="Portada" data-seccion="Inicio">
+  <div class="fondo" id="portadaFondo"></div>
+  <div class="kicker">Procesamiento de Imágenes I · IA 4.4 · TUIA · FCEIA-UNR</div>
+  <h1>Detección<br>de carril</h1>
+  <p class="mut" style="font-size:40px">Trabajo Práctico 3 · Grupo 8 · 2026, 2° semestre</p>
+  <div class="integrantes"><span>Valentino Civetta</span><span>Maximiliano Frank</span><span>Milagros Fucci</span><span>Federico Winter</span></div>
+  <p class="hint" style="margin-top:70px">→ avanzar · I índice · N notas · P ventana de notas · T cronómetro · F pantalla completa</p>
+  <aside class="notes">Presentamos el TP3: detectar las dos líneas del carril por el que va el auto, en dos videos grabados con una cámara fija. Vamos a mostrar el camino que sigue cada frame, qué se ve en cada etapa y qué parámetros elegimos y por qué. Casi todo lo que se ve en pantalla se puede tocar.</aside>
+</section>
+
+<!-- 2 ============================================================ -->
+<section class="slide" data-titulo="Qué pide el TP" data-seccion="Inicio">
+  <div class="kicker">La consigna</div>
+  <h2>Dos videos, dos líneas por carril</h2>
+  <div class="row" style="gap:40px">
+    <div class="col card" style="flex:.9">
+      <h3>Qué hay que resolver</h3>
+      <p class="small"><b class="acc">A</b> Detectar el carril por el que circula el auto, a través de las dos líneas que lo delimitan.</p>
+      <p class="small"><b class="acc">B</b> Guardar cada video con esas líneas resaltadas en azul.</p>
+      <p class="small mut">El script tiene que mostrar e informar el resultado de cada etapa relevante. La consigna sugiere <span class="mono acc">cv2.HoughLinesP</span> y <span class="mono acc">cv2.fillPoly</span> para la región de interés.</p>
+      <p class="small mut" style="margin-bottom:0">Un solo script, <span class="mono">problema.py</span>, procesa los dos videos con los mismos parámetros.</p>
+    </div>
+    <div class="col" style="flex:1.5">
+      <div class="row" style="gap:24px">
+        <div class="col"><img class="foto" id="consigna1" style="width:100%" alt="ruta_1"><p class="small" style="margin:12px 0 4px"><b class="mono">ruta_1.mp4</b></p>
+          <p class="xs mut" style="margin:0;line-height:1.3">221 frames · izquierda blanca discontinua, derecha blanca continua</p></div>
+        <div class="col"><img class="foto" id="consigna2" style="width:100%" alt="ruta_2"><p class="small" style="margin:12px 0 4px"><b class="mono">ruta_2.mp4</b></p>
+          <p class="xs mut" style="margin:0;line-height:1.3">681 frames · izquierda amarilla continua, derecha blanca discontinua</p></div>
+      </div>
+      <p class="xs mut" style="margin-top:18px">Los dos miden 960×540 px y van a 25 fps. La cámara no se mueve.</p>
+    </div>
+  </div>
+  <aside class="notes">La consigna pide dos cosas: detectar las dos líneas del carril propio y guardar el video con esas líneas en azul. Los videos son de una cámara fija dentro de un auto. En ruta 1 la línea izquierda es discontinua y en ruta 2 es la derecha, así que el método tiene que andar con los dos tipos de pintura.</aside>
+</section>
+
+<!-- 3 ============================================================ -->
+<section class="slide" data-titulo="El camino de cada frame" data-seccion="Método" data-id="camino">
+  <div class="kicker">El método</div>
+  <h2>Cada frame hace el mismo recorrido</h2>
+  <div class="flujo" id="flujo">
+    <div class="paso" data-ir="etapas"><div class="n">01</div><div class="t">Gris + Gaussiano</div><div class="d">5×5<br>problema.py:72-73</div></div>
+    <div class="paso" data-ir="etapas"><div class="n">02</div><div class="t">Canny</div><div class="d">50 y 150<br>problema.py:74</div></div>
+    <div class="paso" data-ir="roi"><div class="n">03</div><div class="t">ROI trapecio</div><div class="d">fillPoly + and<br>problema.py:61-77</div></div>
+    <div class="paso" data-ir="hough"><div class="n">04</div><div class="t">HoughLinesP</div><div class="d">segmentos<br>problema.py:80</div></div>
+    <div class="paso" data-ir="pendiente"><div class="n">05</div><div class="t">Izquierda o derecha</div><div class="d">pendiente y mitad<br>problema.py:82-99</div></div>
+    <div class="paso" data-ir="promedio"><div class="n">06</div><div class="t">Una recta por lado</div><div class="d">promedio pesado<br>problema.py:101-112</div></div>
+    <div class="paso" data-ir="recorrido"><div class="n">07</div><div class="t">Línea azul</div><div class="d">cv2.line, grosor 8<br>problema.py:111</div></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:30px"><span class="chip">Gaussiano <b>5×5</b></span><span class="chip">Canny <b>50 / 150</b></span><span class="chip">Hough <b>2 · π/180 · 50 · 40 · 100</b></span><span class="chip">pendiente <b>0.4 a 2.0</b></span><span class="chip">líneas hasta la fila <b>340</b></span><span class="chip">grosor <b>8</b></span></div>
+  <div class="row" style="margin-top:30px;gap:40px">
+    <div class="col card"><h3>Qué asume</h3>
+      <p class="small mut" style="margin-bottom:0">La cámara está fija, así que el carril propio ocupa siempre la misma zona. Dentro de esa zona, las líneas se ven como rectas.</p></div>
+    <div class="col card"><h3>Qué no usa</h3>
+      <p class="small mut" style="margin-bottom:0">Ninguna información de los frames anteriores. Cada frame se resuelve solo, con los mismos parámetros en los dos videos.</p></div>
+  </div>
+  <p class="hint" style="margin-top:24px">Tocá un paso para ir a la diapositiva donde se ve esa etapa.</p>
+  <aside class="notes">Este es el mapa de todo lo que sigue. El frame se pasa a gris y se suaviza, Canny saca los bordes, una máscara trapezoidal deja solo la zona del carril, Hough busca segmentos, los separamos en izquierda y derecha por la pendiente, promediamos para tener una recta por lado y la dibujamos en azul. Los pasos son clickeables.</aside>
+</section>
+
+<!-- 4 ============================================================ -->
+<section class="slide" data-titulo="Etapa por etapa (interactivo)" data-seccion="Método" data-init="etapas" data-id="etapas">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:18px">
+    <div><div class="kicker">Frame 100 · interactivo</div><h2 style="margin:12px 0 0">Del frame a los bordes de la ROI</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div class="comp" id="comp" style="width:1080px;height:608px"><img id="compAntes" alt=""><img class="despues" id="compDespues" alt=""><div class="manija" id="compManija"></div>
+      <div class="et izq" id="compEtA"></div><div class="et der" id="compEtD"></div></div>
+    <div class="col">
+      <div class="etapas-lista" id="etapasLista"></div>
+      <p id="etapaTexto" class="small" style="margin-top:18px;min-height:150px"></p>
+      <div class="ref" id="etapaRef"></div>
+    </div>
+  </div>
+  <p class="hint" style="margin-top:14px">Arrastrá la manija para comparar con la etapa anterior · ↑ ↓ cambian de etapa</p>
+  <aside class="notes">Esto es el frame 100 de cada video, etapa por etapa. Arrastren la manija para ver qué cambia respecto de la etapa anterior. Lo importante: Canny deja miles de píxeles de borde de todo lo que hay en la escena, y la ROI se queda con menos de la sexta parte, casi todos de las dos líneas.</aside>
+</section>
+
+<!-- 5 ============================================================ -->
+<section class="slide" data-titulo="Por qué hace falta una ROI (interactivo)" data-seccion="Método" data-init="roiVar" data-id="roiVar">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px">
+    <div><div class="kicker">Región de interés · interactivo</div><h2 style="margin:12px 0 0">Sin ROI, o con la máscara mal aplicada, falla</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:16px;margin-bottom:16px;justify-content:space-between">
+    <div class="tabs" id="roiTabs"></div>
+    <div class="tabs" id="roiFrames"></div>
+  </div>
+  <div class="row" style="gap:20px">
+    <div class="col"><div class="caja" style="width:100%;aspect-ratio:16/9"><img id="roiBordes" alt=""></div><p class="hint" style="margin-top:8px">Bordes que le llegan a Hough</p></div>
+    <div class="col"><div class="caja" style="width:100%;aspect-ratio:16/9"><img id="roiRes" alt=""></div><p class="hint" style="margin-top:8px">Resultado (línea azul)</p></div>
+  </div>
+  <div class="row" style="gap:44px;margin-top:20px;align-items:center">
+    <div class="estadistica" id="roiStats"></div>
+    <p class="small mut" id="roiTexto" style="margin:0;flex:1"></p>
+  </div>
+  <aside class="notes">Esta es la etapa que más simplifica el problema. Sin ROI, Hough ve autos, guardarraíl y líneas de otros carriles, y solo encuentra las dos líneas en poco más de la mitad de los frames. Poner la máscara antes de Canny parece equivalente, pero el borde del trapecio pasa a ser un borde más y la recta salta de frame a frame. Por eso aplicamos la máscara después de Canny.</aside>
+</section>
+
+<!-- 6 ============================================================ -->
+<section class="slide" data-titulo="La ROI: un trapecio medido (interactivo)" data-seccion="Método" data-init="roi" data-id="roi">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:18px">
+    <div><div class="kicker">Región de interés · interactivo</div><h2 style="margin:12px 0 0">Un trapecio que contiene el carril propio</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div class="caja" style="width:1080px;height:607px"><img id="roiImg" alt=""><svg id="roiSvg" viewBox="0 0 960 540" class="vivo"></svg></div>
+    <div class="col">
+      <div class="capas" id="roiCapas" style="margin-bottom:22px"></div>
+      <p class="small">Vértices (x, y): <span class="mono acc">(60,540) (430,330) (540,330) (930,540)</span></p>
+      <p class="small mut">Los medimos sobre seis frames de cada video. Al pie del frame, la línea izquierda cae entre x=110 y x=210 (barra verde) y la derecha entre x=810 y x=920 (barra roja). Las dos se juntan cerca de la fila 310.</p>
+      <p class="small mut">Medimos el cruce de las dos rectas en todos los frames: la mediana da la fila <b class="mono" id="roiFuga">305</b>.</p>
+      <div class="ref"><b>problema.py:14, 61-63, 77</b> · el trapecio ocupa el 19.9 % del frame</div>
+    </div>
+  </div>
+  <aside class="notes">El trapecio no es un número al azar: lo medimos sobre seis frames de cada video. Contiene las dos líneas con margen y deja afuera el carril vecino y el guardarraíl. Si prenden la capa del punto de fuga se ve que las dos rectas se juntan por encima del borde superior del trapecio, cerca de la fila 305.</aside>
+</section>
+
+<!-- 7 ============================================================ -->
+<section class="slide" data-titulo="Hough probabilístico (interactivo)" data-seccion="Método" data-init="hough" data-id="hough">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:18px">
+    <div><div class="kicker">cv2.HoughLinesP · frame 100</div><h2 style="margin:12px 0 0">Hough devuelve segmentos, no rectas</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div class="col" style="flex:.95">
+      <div class="params">
+        <div class="pa"><code>rho = 2</code><span>resolución de la distancia: 2 píxeles</span></div>
+        <div class="pa"><code>theta = π/180</code><span>resolución del ángulo: 1 grado</span></div>
+        <div class="pa"><code>threshold = 50</code><span>votos mínimos para aceptar una recta</span></div>
+        <div class="pa"><code>minLineLength = 40</code><span>largo mínimo de un segmento, en px</span></div>
+        <div class="pa"><code>maxLineGap = 100</code><span>hueco máximo que se puede saltar dentro de un mismo segmento</span></div>
+      </div>
+      <div class="ref" style="margin-top:14px"><b>problema.py:80</b></div>
+    </div>
+    <div style="width:900px">
+      <div class="caja" style="width:900px;height:506px"><img id="houghImg" alt=""><svg id="houghSvg" viewBox="0 0 960 540" class="vivo"></svg></div>
+      <div class="row" style="margin-top:14px;gap:14px;align-items:center">
+        <span class="pill"><span class="dot" style="background:var(--izq)"></span><span id="hIzq"></span></span>
+        <span class="pill"><span class="dot" style="background:var(--der)"></span><span id="hDer"></span></span>
+        <span class="pill"><span class="dot" style="background:var(--desc)"></span><span id="hDesc"></span></span>
+      </div>
+      <div class="card" style="margin-top:14px;padding:16px 24px"><span class="mono" id="hInfo" style="font-size:24px;color:var(--mut)">Pasá el mouse sobre un segmento para ver su pendiente, su ordenada y su largo.</span></div>
+    </div>
+  </div>
+  <aside class="notes">Hough probabilístico devuelve los extremos de cada segmento que encuentra. Por cada línea pintada salen varios segmentos: uno por cada orilla de la pintura y uno por cada tramo de la línea discontinua. Con maxLineGap en 100, Hough une tramos alineados aunque haya un hueco, y eso es lo que hace que la línea discontinua se detecte. Pasen el mouse por los segmentos para ver sus datos.</aside>
+</section>
+
+<!-- 8 ============================================================ -->
+<section class="slide" data-titulo="Izquierda o derecha: la pendiente" data-seccion="Método" data-init="pendiente" data-id="pendiente">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:10px">
+    <div><div class="kicker">Separar los segmentos</div><h2 style="margin:12px 0 0">La pendiente dice de qué lado está</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div style="width:1060px"><svg id="histo" viewBox="0 0 1060 560" style="width:1060px;height:560px"></svg>
+      <p class="hint" id="histoPie" style="margin-top:6px"></p></div>
+    <div class="col">
+      <p class="small"><b class="acc">Izquierda:</b> pendiente entre −2.0 y −0.4 y segmento completo en la mitad izquierda del frame.</p>
+      <p class="small"><b class="acc">Derecha:</b> pendiente entre 0.4 y 2.0 y segmento completo en la mitad derecha.</p>
+      <p class="small mut">El eje y de la imagen crece hacia abajo, por eso la línea izquierda tiene pendiente negativa. Todo lo demás se descarta: lo casi horizontal son juntas del asfalto y sombras.</p>
+      <div class="ref"><b>problema.py:19, 82-99</b></div>
+      <div id="histoCifras" class="small" style="margin-top:18px"></div>
+    </div>
+  </div>
+  <aside class="notes">Este histograma junta todos los segmentos de todos los frames del video. Se ven dos grupos bien separados: uno con pendiente negativa, la línea izquierda, y otro con pendiente positiva, la derecha. Las bandas marcadas son los rangos que aceptamos. Casi nada cae fuera, así que los límites tienen mucho margen.</aside>
+</section>
+
+<!-- 9 ============================================================ -->
+<section class="slide" data-titulo="Una recta por lado (interactivo)" data-seccion="Método" data-init="promedio" data-id="promedio">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px">
+    <div><div class="kicker">Frame 100 · promedio pesado por el largo · interactivo</div><h2 style="margin:12px 0 0">Una recta por lado</h2></div>
+    <div class="row" style="gap:20px;align-items:center"><div class="sel-vid" data-vid></div><div class="tabs" id="promLado"></div></div>
+  </div>
+  <div class="row" style="gap:40px;align-items:flex-start">
+    <div style="width:790px">
+      <table class="tabla chica" id="promTabla"></table>
+      <p class="hint" style="margin-top:8px">Destildá un segmento y mirá cómo se mueve la recta.</p>
+      <div class="card" style="margin-top:26px;padding:20px 26px"><div class="mono" style="font-size:25px;line-height:1.7">m = Σ(mᵢ · Lᵢ) / ΣLᵢ<br>b = Σ(bᵢ · Lᵢ) / ΣLᵢ<br>x = (y − b) / m, en y = 540 y en y = 340</div><div class="ref" style="margin-top:10px"><b>problema.py:107-110</b></div></div>
+    </div>
+    <div class="col">
+      <div class="caja" style="width:100%;aspect-ratio:16/9"><img id="promImg" alt=""><svg id="promSvg" viewBox="0 0 960 540"></svg></div>
+      <div class="row" style="margin-top:18px;gap:30px">
+        <div class="col card" style="padding:18px 24px"><div class="mono xs mut">PESADO (el del TP)</div><div class="mono" id="promP" style="font-size:25px;line-height:1.45"></div></div>
+        <div class="col card" style="padding:18px 24px"><div class="mono xs mut">SIMPLE (comparación)</div><div class="mono" id="promS" style="font-size:25px;line-height:1.45"></div></div>
+      </div>
+      
+    </div>
+  </div>
+  <aside class="notes">Hough da varios segmentos por línea y necesitamos una sola recta. Promediamos pendiente y ordenada, pero cada segmento pesa según su largo: un segmento corto y mal orientado no mueve la recta tanto como uno largo. Con la recta resultante calculamos dónde corta el borde inferior y la fila 340, y dibujamos entre esos dos puntos. Pueden destildar segmentos para ver el efecto.</aside>
+</section>
+
+<!-- 10 ============================================================ -->
+<section class="slide" data-titulo="Promedio simple contra pesado" data-seccion="Método" data-init="saltos" data-id="saltos">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:14px">
+    <div><div class="kicker">Estabilidad entre frames · Hough 20 / 20 / 100</div><h2 style="margin:12px 0 0">Promedio simple contra pesado</h2></div>
+  </div>
+  <div class="row" style="gap:36px;align-items:center;flex-wrap:nowrap;margin-bottom:8px"><div class="sel-vid" data-vid></div><div class="tabs" id="salMetodo" style="flex-wrap:nowrap"></div></div>
+  <svg id="salGraf" viewBox="0 0 1700 520" style="width:1700px;height:470px"></svg>
+  <div class="row" style="gap:40px;margin-top:14px;align-items:center">
+    <div class="estadistica" id="salStats"></div>
+    <p class="small mut" style="margin:0;flex:1" id="salTexto"></p>
+  </div>
+  <aside class="notes">Aquí se ve por qué pesamos por la longitud. Es la columna donde la recta izquierda corta el borde inferior, frame a frame. Con promedio simple, un segmento corto y mal orientado mueve la recta tanto como uno largo, y aparecen saltos de más de 25 píxeles entre frames consecutivos: 2 en ruta 1 y 27 en ruta 2. Con el promedio pesado no queda ninguno.</aside>
+</section>
+
+<!-- 11 ============================================================ -->
+<section class="slide" data-titulo="Probá los parámetros de Hough (interactivo)" data-seccion="Parámetros" data-init="explorador" data-id="explorador">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:12px">
+    <div><div class="kicker">45 combinaciones calculadas · interactivo</div><h2 style="margin:12px 0 0">Probá los parámetros de Hough</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:40px;align-items:flex-start">
+    <div style="width:880px">
+      <div class="caja" style="width:880px;height:495px"><canvas id="exCanvas" width="640" height="360"></canvas></div>
+      <div class="tabs" id="exFrames" style="margin-top:12px"></div>
+      <p class="mono small" id="exSeg" style="margin:12px 0 0;color:var(--mut)"></p>
+    </div>
+    <div class="col">
+      <div class="small" style="margin-bottom:6px"><span class="mut">threshold</span></div><div class="tabs" id="exTh"></div>
+      <div class="small" style="margin:14px 0 6px"><span class="mut">minLineLength</span></div><div class="tabs" id="exMl"></div>
+      <div class="small" style="margin:14px 0 6px"><span class="mut">maxLineGap</span></div><div class="tabs" id="exGap"></div>
+      <div class="estadistica" id="exStats" style="margin-top:22px"></div>
+      <div class="small mut" style="margin:18px 0 4px">% de frames con las dos líneas (tocá una celda):</div>
+      <table class="calor" id="exCalor"></table>
+    </div>
+  </div>
+  <aside class="notes">Esta es la tabla de decisiones. Calculamos las 45 combinaciones de threshold, minLineLength y maxLineGap sobre todos los frames de los dos videos. El parámetro que decide es maxLineGap: con 10, que no deja unir tramos de la línea discontinua, los frames con las dos líneas bajan a 72.9 % y 81.6 %. Con 100 o más están todos. Cambien un valor y miren cómo cambia el frame mostrado.</aside>
+</section>
+
+<!-- 12 ============================================================ -->
+<section class="slide" data-titulo="Recorré el video (interactivo)" data-seccion="Resultados" data-init="recorrido" data-id="recorrido">
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-bottom:12px">
+    <div><div class="kicker">Un frame de cada 5 · interactivo</div><h2 style="margin:12px 0 0">Recorré el video, frame por frame</h2></div>
+    <div class="sel-vid" data-vid></div>
+  </div>
+  <div class="row" style="gap:40px;align-items:flex-start">
+    <div style="width:1100px">
+      <div class="caja" style="width:1100px;height:619px"><canvas id="recCanvas" width="960" height="540"></canvas></div>
+      <div class="row" style="gap:16px;align-items:center;margin-top:14px">
+        <button class="b" id="recPlay">▶ Reproducir</button>
+        <input type="range" class="T" id="recSlider" min="0" max="10" value="0" style="flex:1;--pista:#2c3139">
+        <span class="mono small" id="recNum" style="min-width:200px;text-align:right"></span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="capas" id="recCapas" style="margin-bottom:22px"></div>
+      <div class="ficha card" id="recFicha"></div>
+      <p class="xs mut" style="margin-top:16px;line-height:1.35">Las dos rectas se recalculan en vivo con los segmentos que devolvió Hough en cada frame. El video completo está en la diapositiva siguiente.</p>
+    </div>
+  </div>
+  <aside class="notes">Acá se puede recorrer el video. Cada frame muestra los segmentos de Hough en verde para la izquierda y en rojo para la derecha, y la recta final en azul. A la derecha está dónde corta cada recta el borde inferior y qué ancho tiene el carril al pie del frame. Si apretamos reproducir, se ve que las líneas siguen la pintura sin saltos.</aside>
+</section>
+
+<!-- 13 ============================================================ -->
+<section class="slide" data-titulo="Los videos de salida" data-seccion="Resultados" data-init="videos" data-id="videos">
+  <div class="kicker">Punto B</div>
+  <h2>Los videos generados</h2>
+  <div class="row" style="gap:40px">
+    <div class="col"><p class="mono small" style="margin:0 0 10px">ruta_1_resultado.mp4</p><video id="vid1" controls preload="metadata"></video></div>
+    <div class="col"><p class="mono small" style="margin:0 0 10px">ruta_2_resultado.mp4</p><video id="vid2" controls preload="metadata"></video></div>
+  </div>
+  <p class="small mut" id="vidAviso" style="margin-top:22px">Misma resolución, mismos fps y misma cantidad de frames que cada entrada: 221 y 681. Los de la entrega usan el códec mp4v (<span class="mono">problema.py:65</span>), que los navegadores no reproducen. Acá se ven copias H.264 de esos mismos videos.</p>
+  <aside class="notes">Estos son los dos videos de salida que pide el punto B, con la línea azul del carril. Los de la entrega son mp4v y el navegador no los reproduce, así que acá usamos copias H.264 de los mismos videos. Si no se vieran, abrir el HTML desde la carpeta defensa o abrir los mp4 originales con el reproductor del sistema.</aside>
+</section>
+
+<!-- 14 ============================================================ -->
+<section class="slide" data-titulo="Resultados" data-seccion="Resultados" data-init="resultados" data-id="resultados">
+  <div class="kicker">Resultados</div>
+  <h2>Las dos líneas, en todos los frames</h2>
+  <div class="row" style="gap:50px;align-items:center">
+    <div class="card" style="padding:12px 24px;width:900px"><table class="tabla chica" id="resTabla"></table></div>
+    <div class="estadistica" id="resStats"></div>
+  </div>
+  <div id="resMin" style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:22px"></div>
+  <p class="xs mut" style="margin-top:14px;line-height:1.35">Saltos: diferencia de más de 25 px entre frames consecutivos en la columna donde la recta corta el borde inferior o la fila 340. Parámetros iguales en los dos videos: Gaussiano 5×5, Canny 50/150, Hough 2 / π/180 / 50 / 40 / 100. Tiempos medidos para esta presentación en un equipo de 2 núcleos; el README informa unos 42 s de ejecución con las ventanas abiertas.</p>
+  <aside class="notes">El resultado: las dos líneas aparecen en el 100 % de los frames de los dos videos, con los mismos parámetros y sin saltos entre frames. Revisamos a mano 20 frames repartidos y en todos las líneas azules están sobre las del carril propio. El pipeline entero tarda unos pocos milisegundos por frame, así que el tiempo de ejecución del script lo domina el mostrar la ventana.</aside>
+</section>
+
+<!-- 15 ============================================================ -->
+<section class="slide" data-titulo="Hasta dónde llega (medido)" data-seccion="Cierre" data-init="limites" data-id="limites">
+  <div class="kicker">Limitaciones</div>
+  <h2>Lo que probamos que rompe el método</h2>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div style="width:1050px"><table class="tabla" id="limTabla"></table>
+      <p class="xs mut" style="margin-top:12px;line-height:1.35">Mismo código y mismos parámetros; solo se modificó el video de entrada. Se muestra el porcentaje de frames con las dos líneas.</p></div>
+    <div class="col">
+      <p class="small"><b class="acc">Canny usa umbrales fijos.</b> Con poca luz el gradiente se achica y Canny deja de marcar los bordes de la pintura.</p>
+      <p class="small"><b class="acc">La ROI está en píxeles.</b> Es para esta cámara y esta resolución. Si la cámara se corre, las líneas quedan fuera del trapecio.</p>
+      <p class="small mut">Además, el modelo es una recta: sirve en el tramo cercano pero no en curvas cerradas, y cada frame se procesa sin memoria del anterior.</p>
+    </div>
+  </div>
+  <aside class="notes">Quisimos saber hasta dónde llega el método, así que modificamos los videos y corrimos el mismo código. Con el brillo al 35 % ruta 1 baja a 82 % y ruta 2 deja de detectar. Con ruido gaussiano sigue andando. Si la cámara se corre 40 píxeles, la línea sale de la ROI y falla. Son límites reales: los umbrales y el trapecio están ajustados para estos videos de día. Las pruebas son medidas para esta presentación, no están en el informe.</aside>
+</section>
+
+<!-- 16 ============================================================ -->
+<section class="slide" data-titulo="Conclusiones" data-seccion="Cierre">
+  <div class="kicker">Conclusiones</div>
+  <h2>Qué nos llevamos</h2>
+  <div class="row" style="gap:36px">
+    <div class="col card"><h3>Anda en los dos videos</h3><p class="small mut" style="margin-bottom:0">Bordes, ROI y Hough detectan las dos líneas en el 100 % de los frames de ruta_1 y ruta_2, con los mismos parámetros.</p></div>
+    <div class="col card"><h3>La ROI simplifica todo</h3><p class="small mut" style="margin-bottom:0">Deja pasar cerca del 16 % de los píxeles de borde y casi todos son de las dos líneas. Sin ella, las dos líneas aparecen solo en 57.5 % y 51.2 % de los frames.</p></div>
+  </div>
+  <div class="row" style="gap:36px;margin-top:30px">
+    <div class="col card"><h3>El peso por largo estabiliza</h3><p class="small mut" style="margin-bottom:0">Con los primeros parámetros de Hough eliminó 2 y 27 saltos. Con los finales, el efecto es menor.</p></div>
+    <div class="col card"><h3>Límites a la vista</h3><p class="small mut" style="margin-bottom:0">ROI en píxeles, rectas en lugar de curvas, umbrales de Canny ajustados para videos de día y ningún uso de frames anteriores.</p></div>
+  </div>
+  <aside class="notes">Cerramos con cuatro ideas: funciona en los dos videos con un solo juego de parámetros, la ROI es la etapa que más simplifica, el promedio pesado estabiliza la recta, y el método tiene límites claros que ya medimos. Una mejora natural sería suavizar las rectas en el tiempo, pero no la implementamos.</aside>
+</section>
+
+<!-- 17 ============================================================ -->
+<section class="slide portada" data-titulo="Preguntas" data-seccion="Cierre">
+  <div class="kicker">Gracias</div>
+  <h1>¿Preguntas?</h1>
+  <p class="mut">Diapositivas de respaldo:</p>
+  <div style="display:flex;flex-wrap:wrap;gap:14px;max-width:1500px" id="botonesRespaldo"></div>
+  <aside class="notes">Abrir el respaldo según la pregunta: el código del pipeline, la tabla de parámetros o las preguntas probables con su respuesta.</aside>
+</section>
+
+<!-- RESPALDO ===================================================== -->
+<section class="slide respaldo" data-titulo="Respaldo · Código del pipeline" data-seccion="Respaldo">
+  <div class="respaldo-tag">RESPALDO</div>
+  <div class="kicker" style="margin-top:20px">problema.py</div>
+  <h2>El núcleo, por cada frame</h2>
+  <pre class="code">gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+f_blur = cv2.GaussianBlur(gray, ksize=(K_BLUR, K_BLUR), sigmaX=0)
+edges = cv2.Canny(f_blur, threshold1=CANNY_TH1, threshold2=CANNY_TH2)
+# --- Aplico la máscara de la ROI a los bordes
+edges_roi = cv2.bitwise_and(edges, edges, mask=mask)
+lines_prob = cv2.HoughLinesP(edges_roi, HOUGH_RHO, HOUGH_THETA, HOUGH_TH, np.array([]),
+                             minLineLength=HOUGH_MIN_LEN, maxLineGap=HOUGH_MAX_GAP)
+# ... izquierda: (-M_MAX < m < -M_MIN) y max(x1,x2) < width/2
+# ... derecha:   (M_MIN < m < M_MAX)  y min(x1,x2) > width/2
+m = np.sum(lado[:,0]*lado[:,2]) / np.sum(lado[:,2])
+b = np.sum(lado[:,1]*lado[:,2]) / np.sum(lado[:,2])
+x_inf = int((height - b) / m)
+x_sup = int((Y_SUP - b) / m)
+cv2.line(frame_out, (x_inf,height), (x_sup,Y_SUP), COLOR_LINEA, GROSOR_LINEA)</pre>
+  <p class="xs mut" style="margin-top:14px">Las líneas 72-74, 77, 80 y 107-111 del script. Entre ellas están la separación por pendiente (82-99) y la lista de rectas (112).</p>
+  <aside class="notes">El núcleo del script, en orden. Son pocas líneas porque OpenCV hace casi todo el trabajo pesado; lo nuestro es la separación por pendiente y el promedio pesado.</aside>
+</section>
+
+<section class="slide respaldo" data-titulo="Respaldo · Parámetros y cómo los elegimos" data-seccion="Respaldo" data-init="tablaParams">
+  <div class="respaldo-tag">RESPALDO</div>
+  <div class="kicker" style="margin-top:20px">Parámetros</div>
+  <h2>Seis combinaciones, todas con las dos líneas</h2>
+  <div class="row" style="gap:44px;align-items:flex-start">
+    <div style="width:1100px"><table class="tabla" id="parTabla"></table></div>
+    <div class="col">
+      <p class="small">Elegimos la que no tiene saltos y usa el umbral de votos más alto, porque descarta más ruido: <span class="mono acc">50 / 40 / 100</span>.</p>
+      <p class="small mut">Gaussiano 5×5 y Canny 50/150 fueron los primeros valores probados y ya daban 100 %. Rho y theta quedaron en sus valores iniciales. Rango de pendiente: las líneas del carril dan módulos de 0.6 a 0.7.</p>
+      <p class="small mut" style="margin-bottom:0">Valores recalculados para esta presentación; coinciden con la tabla del informe.</p>
+    </div>
+  </div>
+  <aside class="notes">La tabla del informe, recalculada. Las seis combinaciones detectan las dos líneas en todos los frames. Entre ellas elegimos la que no tiene saltos y usa el mayor umbral de votos. Los números coinciden con los del informe.</aside>
+</section>
+
+<section class="slide respaldo" data-titulo="Respaldo · Preguntas probables" data-seccion="Respaldo" data-init="preguntas">
+  <div class="respaldo-tag">RESPALDO</div>
+  <div class="kicker" style="margin-top:20px">Para el que pregunta</div>
+  <h2 style="margin-bottom:22px">Preguntas probables</h2>
+  <div class="qa" id="qa"></div>
+  <aside class="notes">Respuestas cortas a lo que más se puede preguntar. Los números salen de lo medido para esta presentación o del informe.</aside>
+</section>
