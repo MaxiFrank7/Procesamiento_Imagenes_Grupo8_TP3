@@ -28,7 +28,8 @@ Los videos `ruta_1.mp4` y `ruta_2.mp4` se grabaron con una cámara fija dentro d
 ├── ruta_1_resultado.mp4            Salida de problema.py para ruta_1.mp4.
 ├── ruta_2_resultado.mp4            Salida de problema.py para ruta_2.mp4.
 ├── ejemplo_leer_video.py           Material de la cátedra.
-└── ejemplo_grabar_video.py         Material de la cátedra.
+├── ejemplo_grabar_video.py         Material de la cátedra.
+└── defensa/                        Presentación de la defensa y scripts para regenerarla.
 ```
 
 El script crea la carpeta `capturas/` si no existe y reescribe las figuras y los dos videos de salida en cada ejecución.
